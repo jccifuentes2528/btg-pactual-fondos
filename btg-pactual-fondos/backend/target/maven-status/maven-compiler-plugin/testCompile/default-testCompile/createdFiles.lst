@@ -1,0 +1,5 @@
+com\btg\pactual\application\service\AuthServiceTest.class
+com\btg\pactual\application\service\TransactionServiceTest.class
+com\btg\pactual\domain\entity\FundTest.class
+com\btg\pactual\domain\valueobject\MoneyTest.class
+com\btg\pactual\domain\entity\UserTest.class

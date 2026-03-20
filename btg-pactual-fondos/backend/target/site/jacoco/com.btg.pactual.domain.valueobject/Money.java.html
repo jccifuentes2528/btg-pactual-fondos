@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Money.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BTG Pactual Fondos</a> &gt; <a href="index.source.html" class="el_package">com.btg.pactual.domain.valueobject</a> &gt; <span class="el_source">Money.java</span></div><h1>Money.java</h1><pre class="source lang-java linenums">package com.btg.pactual.domain.valueobject;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.util.Objects;
+
+/**
+ * Value Object que representa una cantidad de dinero en COP.
+ * Encapsula la lógica de validación y operaciones con moneda.
+ */
+public class Money implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+    private static final String CURRENCY = &quot;COP&quot;;
+
+    private final BigDecimal amount;
+
+<span class="fc" id="L18">    private Money(BigDecimal amount) {</span>
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        if (amount == null) {</span>
+<span class="fc" id="L20">            throw new IllegalArgumentException(&quot;Amount cannot be null&quot;);</span>
+        }
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        if (amount.signum() &lt; 0) {</span>
+<span class="fc" id="L23">            throw new IllegalArgumentException(&quot;Amount cannot be negative&quot;);</span>
+        }
+<span class="fc" id="L25">        this.amount = amount.setScale(2, java.math.RoundingMode.HALF_UP);</span>
+<span class="fc" id="L26">    }</span>
+
+    public static Money of(BigDecimal amount) {
+<span class="nc" id="L29">        return new Money(amount);</span>
+    }
+
+    public static Money of(long amount) {
+<span class="fc" id="L33">        return new Money(BigDecimal.valueOf(amount));</span>
+    }
+
+    public static Money of(double amount) {
+<span class="nc" id="L37">        return new Money(BigDecimal.valueOf(amount));</span>
+    }
+
+    public static Money zero() {
+<span class="fc" id="L41">        return new Money(BigDecimal.ZERO);</span>
+    }
+
+    public BigDecimal getAmount() {
+<span class="fc" id="L45">        return amount;</span>
+    }
+
+    public String getCurrency() {
+<span class="fc" id="L49">        return CURRENCY;</span>
+    }
+
+    public Money add(Money other) {
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L54">            throw new IllegalArgumentException(&quot;Other money cannot be null&quot;);</span>
+        }
+<span class="fc" id="L56">        return new Money(this.amount.add(other.amount));</span>
+    }
+
+    public Money subtract(Money other) {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L61">            throw new IllegalArgumentException(&quot;Other money cannot be null&quot;);</span>
+        }
+<span class="fc" id="L63">        return new Money(this.amount.subtract(other.amount));</span>
+    }
+
+    public Money multiply(BigDecimal factor) {
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (factor == null) {</span>
+<span class="nc" id="L68">            throw new IllegalArgumentException(&quot;Factor cannot be null&quot;);</span>
+        }
+<span class="nc" id="L70">        return new Money(this.amount.multiply(factor));</span>
+    }
+
+    public boolean isGreaterThan(Money other) {
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L75">            throw new IllegalArgumentException(&quot;Other money cannot be null&quot;);</span>
+        }
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        return this.amount.compareTo(other.amount) &gt; 0;</span>
+    }
+
+    public boolean isGreaterThanOrEqual(Money other) {
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L82">            throw new IllegalArgumentException(&quot;Other money cannot be null&quot;);</span>
+        }
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        return this.amount.compareTo(other.amount) &gt;= 0;</span>
+    }
+
+    public boolean isLessThan(Money other) {
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L89">            throw new IllegalArgumentException(&quot;Other money cannot be null&quot;);</span>
+        }
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        return this.amount.compareTo(other.amount) &lt; 0;</span>
+    }
+
+    public boolean isEqual(Money other) {
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L96">            throw new IllegalArgumentException(&quot;Other money cannot be null&quot;);</span>
+        }
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        return this.amount.compareTo(other.amount) == 0;</span>
+    }
+
+    public boolean isZero() {
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        return this.amount.compareTo(BigDecimal.ZERO) == 0;</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (this == o) return true;</span>
+<span class="pc bpc" id="L108" title="2 of 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="fc" id="L109">        Money money = (Money) o;</span>
+<span class="fc" id="L110">        return Objects.equals(amount, money.amount);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L115">        return Objects.hash(amount);</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L120">        return String.format(&quot;%s %,.2f&quot;, CURRENCY, amount);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

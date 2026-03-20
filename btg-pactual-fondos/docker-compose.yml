@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: btg-pactual-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: btg-pactual
+    volumes:
+      - mongodb_data:/data/db
+      - ./backend/src/main/resources/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - btg-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: btg-pactual-backend
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_URI: mongodb://admin:admin123@mongodb:27017/btg-pactual?authSource=admin
+      SERVER_PORT: 8080
+      JWT_SECRET: your-secret-key-change-in-production-min-32-chars
+      SPRING_PROFILES_ACTIVE: dev
+      EMAIL_NOTIFICATION_ENABLED: "false"
+      SMS_NOTIFICATION_ENABLED: "false"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - btg-network
+    healthcheck:
+      test: curl -f http://localhost:8080/api/actuator/health || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongodb_data:
+    driver: local
+
+networks:
+  btg-network:
+    driver: bridge

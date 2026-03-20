@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BTG Pactual Fondos</a> &gt; <a href="index.source.html" class="el_package">com.btg.pactual.presentation.controller</a> &gt; <span class="el_source">AuthController.java</span></div><h1>AuthController.java</h1><pre class="source lang-java linenums">package com.btg.pactual.presentation.controller;
+
+import com.btg.pactual.application.dto.AuthResponse;
+import lombok.extern.slf4j.Slf4j;
+import com.btg.pactual.application.dto.LoginRequest;
+import com.btg.pactual.application.dto.RegisterRequest;
+import com.btg.pactual.application.dto.UserDTO;
+import com.btg.pactual.application.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
+
+/**
+ * Controlador REST para autenticación.
+ */
+@RestController
+@RequestMapping(&quot;/api/v1/auth&quot;)
+<span class="nc" id="L25">@RequiredArgsConstructor</span>
+<span class="nc" id="L26">@Slf4j</span>
+@Tag(name = &quot;Autenticación&quot;, description = &quot;Endpoints para registro, login y gestión de sesión&quot;)
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping(&quot;/register&quot;)
+    @Operation(summary = &quot;Registrar nuevo usuario&quot;, description = &quot;Crea una nueva cuenta de usuario con saldo inicial de COP $500.000&quot;)
+    public Mono&lt;ResponseEntity&lt;AuthResponse&gt;&gt; register(@Valid @RequestBody RegisterRequest request) {
+<span class="nc" id="L35">        log.info(&quot;Registro de nuevo usuario: {}&quot;, request.getEmail());</span>
+<span class="nc" id="L36">        return authService.register(request)</span>
+<span class="nc" id="L37">                .map(response -&gt; ResponseEntity.status(HttpStatus.CREATED).body(response))</span>
+<span class="nc" id="L38">                .onErrorResume(error -&gt; {</span>
+<span class="nc" id="L39">                    log.error(&quot;Error en registro: {}&quot;, error.getMessage());</span>
+<span class="nc" id="L40">                    return Mono.error(error);</span>
+                });
+    }
+
+    @PostMapping(&quot;/login&quot;)
+    @Operation(summary = &quot;Login de usuario&quot;, description = &quot;Autentica un usuario y retorna tokens JWT&quot;)
+    public Mono&lt;ResponseEntity&lt;AuthResponse&gt;&gt; login(@Valid @RequestBody LoginRequest request) {
+<span class="nc" id="L47">        log.info(&quot;Login de usuario: {}&quot;, request.getEmail());</span>
+<span class="nc" id="L48">        return authService.login(request)</span>
+<span class="nc" id="L49">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L50">                .onErrorResume(error -&gt; {</span>
+<span class="nc" id="L51">                    log.error(&quot;Error en login: {}&quot;, error.getMessage());</span>
+<span class="nc" id="L52">                    return Mono.error(error);</span>
+                });
+    }
+
+    @GetMapping(&quot;/me&quot;)
+    @Operation(summary = &quot;Obtener usuario actual&quot;, description = &quot;Retorna la información del usuario autenticado&quot;)
+    public Mono&lt;ResponseEntity&lt;UserDTO&gt;&gt; getCurrentUser(Authentication authentication) {
+<span class="nc bnc" id="L59" title="All 4 branches missed.">        if (authentication == null || !authentication.isAuthenticated()) {</span>
+<span class="nc" id="L60">            return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());</span>
+        }
+
+<span class="nc" id="L63">        String userId = authentication.getPrincipal().toString();</span>
+<span class="nc" id="L64">        log.info(&quot;Obteniendo usuario actual: {}&quot;, userId);</span>
+<span class="nc" id="L65">        return authService.getCurrentUser(userId)</span>
+<span class="nc" id="L66">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L67">                .onErrorResume(error -&gt; {</span>
+<span class="nc" id="L68">                    log.error(&quot;Error obteniendo usuario: {}&quot;, error.getMessage());</span>
+<span class="nc" id="L69">                    return Mono.error(error);</span>
+                });
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

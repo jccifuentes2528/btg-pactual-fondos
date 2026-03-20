@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationPreference.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BTG Pactual Fondos</a> &gt; <a href="index.source.html" class="el_package">com.btg.pactual.domain.valueobject</a> &gt; <span class="el_source">NotificationPreference.java</span></div><h1>NotificationPreference.java</h1><pre class="source lang-java linenums">package com.btg.pactual.domain.valueobject;
+
+import java.io.Serializable;
+import java.util.Objects;
+
+/**
+ * Value Object que representa la preferencia de notificación de un usuario.
+ */
+public class NotificationPreference implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+<span class="fc" id="L13">    public enum NotificationType {</span>
+<span class="fc" id="L14">        EMAIL(&quot;Email&quot;),</span>
+<span class="fc" id="L15">        SMS(&quot;SMS&quot;),</span>
+<span class="fc" id="L16">        BOTH(&quot;Email y SMS&quot;),</span>
+<span class="fc" id="L17">        NONE(&quot;Sin notificaciones&quot;);</span>
+
+        private final String description;
+
+<span class="fc" id="L21">        NotificationType(String description) {</span>
+<span class="fc" id="L22">            this.description = description;</span>
+<span class="fc" id="L23">        }</span>
+
+        public String getDescription() {
+<span class="nc" id="L26">            return description;</span>
+        }
+    }
+
+    private final NotificationType type;
+    private final String email;
+    private final String phoneNumber;
+
+<span class="fc" id="L34">    private NotificationPreference(NotificationType type, String email, String phoneNumber) {</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">        if (type == null) {</span>
+<span class="nc" id="L36">            throw new IllegalArgumentException(&quot;Notification type cannot be null&quot;);</span>
+        }
+<span class="fc" id="L38">        this.type = type;</span>
+<span class="fc" id="L39">        this.email = email;</span>
+<span class="fc" id="L40">        this.phoneNumber = phoneNumber;</span>
+<span class="fc" id="L41">    }</span>
+
+    public static NotificationPreference email(String email) {
+<span class="pc bpc" id="L44" title="2 of 4 branches missed.">        if (email == null || email.trim().isEmpty()) {</span>
+<span class="nc" id="L45">            throw new IllegalArgumentException(&quot;Email cannot be null or empty&quot;);</span>
+        }
+<span class="fc" id="L47">        return new NotificationPreference(NotificationType.EMAIL, email, null);</span>
+    }
+
+    public static NotificationPreference sms(String phoneNumber) {
+<span class="nc bnc" id="L51" title="All 4 branches missed.">        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {</span>
+<span class="nc" id="L52">            throw new IllegalArgumentException(&quot;Phone number cannot be null or empty&quot;);</span>
+        }
+<span class="nc" id="L54">        return new NotificationPreference(NotificationType.SMS, null, phoneNumber);</span>
+    }
+
+    public static NotificationPreference both(String email, String phoneNumber) {
+<span class="nc bnc" id="L58" title="All 4 branches missed.">        if (email == null || email.trim().isEmpty()) {</span>
+<span class="nc" id="L59">            throw new IllegalArgumentException(&quot;Email cannot be null or empty&quot;);</span>
+        }
+<span class="nc bnc" id="L61" title="All 4 branches missed.">        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {</span>
+<span class="nc" id="L62">            throw new IllegalArgumentException(&quot;Phone number cannot be null or empty&quot;);</span>
+        }
+<span class="nc" id="L64">        return new NotificationPreference(NotificationType.BOTH, email, phoneNumber);</span>
+    }
+
+    public static NotificationPreference none() {
+<span class="fc" id="L68">        return new NotificationPreference(NotificationType.NONE, null, null);</span>
+    }
+
+    public NotificationType getType() {
+<span class="nc" id="L72">        return type;</span>
+    }
+
+    public String getEmail() {
+<span class="nc" id="L76">        return email;</span>
+    }
+
+    public String getPhoneNumber() {
+<span class="nc" id="L80">        return phoneNumber;</span>
+    }
+
+    public boolean isEmailEnabled() {
+<span class="nc bnc" id="L84" title="All 4 branches missed.">        return type == NotificationType.EMAIL || type == NotificationType.BOTH;</span>
+    }
+
+    public boolean isSmsEnabled() {
+<span class="nc bnc" id="L88" title="All 4 branches missed.">        return type == NotificationType.SMS || type == NotificationType.BOTH;</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L95">        NotificationPreference that = (NotificationPreference) o;</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        return type == that.type &amp;&amp;</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">               Objects.equals(email, that.email) &amp;&amp;</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">               Objects.equals(phoneNumber, that.phoneNumber);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L103">        return Objects.hash(type, email, phoneNumber);</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L108">        return &quot;NotificationPreference{&quot; +</span>
+               &quot;type=&quot; + type +
+               &quot;, email='&quot; + email + '\'' +
+               &quot;, phoneNumber='&quot; + phoneNumber + '\'' +
+               '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

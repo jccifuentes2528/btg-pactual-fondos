@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FundService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BTG Pactual Fondos</a> &gt; <a href="index.source.html" class="el_package">com.btg.pactual.application.service</a> &gt; <span class="el_source">FundService.java</span></div><h1>FundService.java</h1><pre class="source lang-java linenums">package com.btg.pactual.application.service;
+
+import com.btg.pactual.application.dto.FundDTO;
+import com.btg.pactual.application.mapper.FundMapper;
+import com.btg.pactual.domain.entity.Fund;
+import com.btg.pactual.domain.exception.FundNotFoundException;
+import com.btg.pactual.domain.port.FundRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+/**
+ * Servicio de fondos - Casos de uso de gestión de fondos.
+ */
+@Service
+<span class="nc" id="L18">@RequiredArgsConstructor</span>
+<span class="nc" id="L19">@Slf4j</span>
+public class FundService {
+
+    private final FundRepository fundRepository;
+    private final FundMapper fundMapper;
+
+    /**
+     * Obtiene todos los fondos disponibles.
+     */
+    public Flux&lt;FundDTO&gt; getAllFunds() {
+<span class="nc" id="L29">        return fundRepository.findAll()</span>
+<span class="nc" id="L30">                .filter(Fund::isActive)</span>
+<span class="nc" id="L31">                .map(fundMapper::toDTO)</span>
+<span class="nc" id="L32">                .doOnNext(fund -&gt; log.debug(&quot;Fondo obtenido: {}&quot;, fund.getName()));</span>
+    }
+
+    /**
+     * Obtiene un fondo por su ID.
+     */
+    public Mono&lt;FundDTO&gt; getFundById(String fundId) {
+<span class="nc" id="L39">        return fundRepository.findById(fundId)</span>
+<span class="nc" id="L40">                .switchIfEmpty(Mono.error(new FundNotFoundException(fundId)))</span>
+<span class="nc" id="L41">                .map(fundMapper::toDTO);</span>
+    }
+
+    /**
+     * Obtiene fondos por categoría.
+     */
+    public Flux&lt;FundDTO&gt; getFundsByCategory(String category) {
+<span class="nc" id="L48">        return fundRepository.findByCategory(category)</span>
+<span class="nc" id="L49">                .filter(Fund::isActive)</span>
+<span class="nc" id="L50">                .map(fundMapper::toDTO)</span>
+<span class="nc" id="L51">                .doOnNext(fund -&gt; log.debug(&quot;Fondo por categoría: {}&quot;, fund.getName()));</span>
+    }
+
+    /**
+     * Obtiene un fondo por su nombre.
+     */
+    public Mono&lt;Fund&gt; getFundByName(String name) {
+<span class="nc" id="L58">        return fundRepository.findByName(name)</span>
+<span class="nc" id="L59">                .switchIfEmpty(Mono.error(new FundNotFoundException(name)));</span>
+    }
+
+    /**
+     * Crea un nuevo fondo (solo para administradores).
+     */
+    public Mono&lt;FundDTO&gt; createFund(FundDTO fundDTO) {
+<span class="nc" id="L66">        return fundRepository.existsByName(fundDTO.getName())</span>
+<span class="nc" id="L67">                .flatMap(exists -&gt; {</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">                    if (exists) {</span>
+<span class="nc" id="L69">                        return Mono.error(new IllegalArgumentException(&quot;El fondo ya existe&quot;));</span>
+                    }
+
+<span class="nc" id="L72">                    Fund fund = fundMapper.toEntity(fundDTO);</span>
+<span class="nc" id="L73">                    return fundRepository.save(fund)</span>
+<span class="nc" id="L74">                            .map(fundMapper::toDTO)</span>
+<span class="nc" id="L75">                            .doOnSuccess(saved -&gt; log.info(&quot;Fondo creado: {}&quot;, saved.getName()));</span>
+                });
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

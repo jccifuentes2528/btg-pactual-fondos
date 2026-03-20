@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransactionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BTG Pactual Fondos</a> &gt; <a href="index.source.html" class="el_package">com.btg.pactual.application.service</a> &gt; <span class="el_source">TransactionService.java</span></div><h1>TransactionService.java</h1><pre class="source lang-java linenums">package com.btg.pactual.application.service;
+
+import com.btg.pactual.application.dto.SubscribeFundRequest;
+import com.btg.pactual.application.dto.TransactionDTO;
+import com.btg.pactual.application.mapper.TransactionMapper;
+import com.btg.pactual.domain.entity.Fund;
+import com.btg.pactual.domain.entity.Transaction;
+import com.btg.pactual.domain.entity.User;
+import com.btg.pactual.domain.exception.FundNotFoundException;
+import com.btg.pactual.domain.exception.InsufficientBalanceException;
+import com.btg.pactual.domain.exception.UserNotFoundException;
+import com.btg.pactual.domain.port.FundRepository;
+import com.btg.pactual.domain.port.TransactionRepository;
+import com.btg.pactual.domain.port.UserRepository;
+import com.btg.pactual.domain.valueobject.Money;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+/**
+ * Servicio de transacciones - Casos de uso de suscripción y cancelación de fondos.
+ */
+@Service
+<span class="fc" id="L26">@RequiredArgsConstructor</span>
+<span class="fc" id="L27">@Slf4j</span>
+public class TransactionService {
+
+    private final TransactionRepository transactionRepository;
+    private final UserRepository userRepository;
+    private final FundRepository fundRepository;
+    private final NotificationApplicationService notificationService;
+    private final TransactionMapper transactionMapper;
+
+    /**
+     * Suscribe un usuario a un fondo.
+     */
+    public Mono&lt;TransactionDTO&gt; subscribeFund(String userId, SubscribeFundRequest request) {
+<span class="fc" id="L40">        return userRepository.findById(userId)</span>
+<span class="fc" id="L41">                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))</span>
+<span class="fc" id="L42">                .flatMap(user -&gt; fundRepository.findById(request.getFundId())</span>
+<span class="fc" id="L43">                        .switchIfEmpty(Mono.error(new FundNotFoundException(request.getFundId())))</span>
+<span class="fc" id="L44">                        .flatMap(fund -&gt; performSubscription(user, fund, request)));</span>
+    }
+
+    /**
+     * Realiza la suscripción a un fondo.
+     */
+    private Mono&lt;TransactionDTO&gt; performSubscription(User user, Fund fund, SubscribeFundRequest request) {
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (!fund.meetsMinimumAmount(fund.getMinAmount())) {</span>
+<span class="nc" id="L52">            return Mono.error(new IllegalArgumentException(&quot;El monto mínimo del fondo es inválido&quot;));</span>
+        }
+
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (!user.hasSufficientBalance(fund.getMinAmount())) {</span>
+<span class="fc" id="L56">            return Mono.error(new InsufficientBalanceException(fund.getName()));</span>
+        }
+
+        // Deducir saldo del usuario
+<span class="fc" id="L60">        user.deductBalance(fund.getMinAmount());</span>
+
+        // Crear transacción
+<span class="fc" id="L63">        Transaction transaction = Transaction.createSubscription(</span>
+<span class="fc" id="L64">                user.getId(),</span>
+<span class="fc" id="L65">                fund.getId(),</span>
+<span class="fc" id="L66">                fund.getName(),</span>
+<span class="fc" id="L67">                fund.getMinAmount()</span>
+        );
+
+<span class="fc" id="L70">        return userRepository.save(user)</span>
+<span class="fc" id="L71">                .flatMap(savedUser -&gt; transactionRepository.save(transaction)</span>
+<span class="fc" id="L72">                        .flatMap(savedTransaction -&gt; {</span>
+                            // Enviar notificación
+<span class="fc" id="L74">                            return notificationService.sendNotification(</span>
+                                    user,
+                                    fund,
+                                    savedTransaction,
+<span class="fc" id="L78">                                    request.getNotificationChannel()</span>
+<span class="fc" id="L79">                            ).then(Mono.just(transactionMapper.toDTO(savedTransaction)))</span>
+<span class="fc" id="L80">                                    .doOnSuccess(tx -&gt; log.info(&quot;Suscripción completada: usuario={}, fondo={}&quot;, </span>
+<span class="fc" id="L81">                                            user.getId(), fund.getName()));</span>
+                        }));
+    }
+
+    /**
+     * Cancela la suscripción de un usuario a un fondo.
+     */
+    public Mono&lt;TransactionDTO&gt; cancelSubscription(String userId, String fundId) {
+<span class="nc" id="L89">        return userRepository.findById(userId)</span>
+<span class="nc" id="L90">                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))</span>
+<span class="nc" id="L91">                .flatMap(user -&gt; fundRepository.findById(fundId)</span>
+<span class="nc" id="L92">                        .switchIfEmpty(Mono.error(new FundNotFoundException(fundId)))</span>
+<span class="nc" id="L93">                        .flatMap(fund -&gt; performCancellation(user, fund)));</span>
+    }
+
+    /**
+     * Realiza la cancelación de suscripción a un fondo.
+     */
+    private Mono&lt;TransactionDTO&gt; performCancellation(User user, Fund fund) {
+        // Verificar que el usuario tiene una suscripción activa
+<span class="nc" id="L101">        return transactionRepository.findByUserIdAndFundId(user.getId(), fund.getId())</span>
+<span class="nc" id="L102">                .collectList()</span>
+<span class="nc" id="L103">                .flatMap(transactions -&gt; {</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                    if (transactions.isEmpty()) {</span>
+<span class="nc" id="L105">                        return Mono.error(new IllegalStateException(</span>
+                                &quot;El usuario no tiene una suscripción activa a este fondo&quot;));
+                    }
+
+                    // Devolver el monto al usuario
+<span class="nc" id="L110">                    user.addBalance(fund.getMinAmount());</span>
+
+                    // Crear transacción de cancelación
+<span class="nc" id="L113">                    Transaction transaction = Transaction.createCancellation(</span>
+<span class="nc" id="L114">                            user.getId(),</span>
+<span class="nc" id="L115">                            fund.getId(),</span>
+<span class="nc" id="L116">                            fund.getName(),</span>
+<span class="nc" id="L117">                            fund.getMinAmount()</span>
+                    );
+
+<span class="nc" id="L120">                    return userRepository.save(user)</span>
+<span class="nc" id="L121">                            .flatMap(savedUser -&gt; transactionRepository.save(transaction)</span>
+<span class="nc" id="L122">                                    .map(transactionMapper::toDTO)</span>
+<span class="nc" id="L123">                                    .doOnSuccess(tx -&gt; log.info(&quot;Cancelación completada: usuario={}, fondo={}&quot;, </span>
+<span class="nc" id="L124">                                            user.getId(), fund.getName())));</span>
+                });
+    }
+
+    /**
+     * Obtiene el historial de transacciones de un usuario.
+     */
+    public Flux&lt;TransactionDTO&gt; getTransactionHistory(String userId) {
+<span class="fc" id="L132">        return userRepository.findById(userId)</span>
+<span class="fc" id="L133">                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))</span>
+<span class="fc" id="L134">                .flatMapMany(user -&gt; transactionRepository.findByUserId(userId)</span>
+<span class="fc" id="L135">                        .map(transactionMapper::toDTO)</span>
+<span class="fc" id="L136">                        .doOnNext(tx -&gt; log.debug(&quot;Transacción obtenida: {}&quot;, tx.getId())));</span>
+    }
+
+    /**
+     * Obtiene una transacción por su ID.
+     */
+    public Mono&lt;TransactionDTO&gt; getTransactionById(String transactionId) {
+<span class="nc" id="L143">        return transactionRepository.findById(transactionId)</span>
+<span class="nc" id="L144">                .map(transactionMapper::toDTO);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

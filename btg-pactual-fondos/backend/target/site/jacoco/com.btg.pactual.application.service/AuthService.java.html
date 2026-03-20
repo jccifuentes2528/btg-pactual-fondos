@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BTG Pactual Fondos</a> &gt; <a href="index.source.html" class="el_package">com.btg.pactual.application.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.btg.pactual.application.service;
+
+import com.btg.pactual.application.dto.AuthResponse;
+import com.btg.pactual.application.dto.LoginRequest;
+import com.btg.pactual.application.dto.RegisterRequest;
+import com.btg.pactual.application.dto.UserDTO;
+import com.btg.pactual.application.mapper.UserMapper;
+import com.btg.pactual.domain.entity.User;
+import com.btg.pactual.domain.exception.InvalidCredentialsException;
+import com.btg.pactual.domain.exception.UserNotFoundException;
+import com.btg.pactual.domain.port.JwtTokenProvider;
+import com.btg.pactual.domain.port.PasswordEncoder;
+import com.btg.pactual.domain.port.UserRepository;
+import com.btg.pactual.domain.valueobject.Money;
+import com.btg.pactual.domain.valueobject.UserRole;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
+
+/**
+ * Servicio de autenticación - Casos de uso de login y registro.
+ */
+@Service
+<span class="fc" id="L26">@RequiredArgsConstructor</span>
+<span class="fc" id="L27">@Slf4j</span>
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final UserMapper userMapper;
+
+    @Value(&quot;${app.business.initial-balance:500000}&quot;)
+    private long initialBalance;
+
+    /**
+     * Registra un nuevo usuario en el sistema.
+     */
+    public Mono&lt;AuthResponse&gt; register(RegisterRequest request) {
+<span class="fc" id="L42">        return userRepository.existsByEmail(request.getEmail())</span>
+<span class="fc" id="L43">                .flatMap(exists -&gt; {</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">                    if (exists) {</span>
+<span class="fc" id="L45">                        return Mono.error(new IllegalArgumentException(&quot;El email ya está registrado&quot;));</span>
+                    }
+
+<span class="fc" id="L48">                    String encodedPassword = passwordEncoder.encode(request.getPassword());</span>
+<span class="fc" id="L49">                    User newUser = User.create(</span>
+<span class="fc" id="L50">                            request.getEmail(),</span>
+                            encodedPassword,
+<span class="fc" id="L52">                            request.getFullName(),</span>
+                            UserRole.CLIENTE,
+<span class="fc" id="L54">                            Money.of(initialBalance)</span>
+                    );
+<span class="fc" id="L56">                    newUser.setPhoneNumber(request.getPhoneNumber());</span>
+
+<span class="fc" id="L58">                    return userRepository.save(newUser)</span>
+<span class="fc" id="L59">                            .flatMap(savedUser -&gt; {</span>
+<span class="fc" id="L60">                                log.info(&quot;Usuario registrado: {}&quot;, savedUser.getEmail());</span>
+<span class="fc" id="L61">                                return generateAuthResponse(savedUser);</span>
+                            });
+                });
+    }
+
+    /**
+     * Autentica un usuario con email y contraseña.
+     */
+    public Mono&lt;AuthResponse&gt; login(LoginRequest request) {
+<span class="fc" id="L70">        return userRepository.findByEmail(request.getEmail())</span>
+<span class="fc" id="L71">                .switchIfEmpty(Mono.error(new InvalidCredentialsException()))</span>
+<span class="fc" id="L72">                .flatMap(user -&gt; {</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">                    if (!user.isActive()) {</span>
+<span class="nc" id="L74">                        return Mono.error(new IllegalStateException(&quot;El usuario está desactivado&quot;));</span>
+                    }
+
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                    if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {</span>
+<span class="fc" id="L78">                        return Mono.error(new InvalidCredentialsException());</span>
+                    }
+
+<span class="fc" id="L81">                    user.recordLogin();</span>
+<span class="fc" id="L82">                    return userRepository.save(user)</span>
+<span class="fc" id="L83">                            .flatMap(this::generateAuthResponse)</span>
+<span class="fc" id="L84">                            .doOnSuccess(response -&gt; log.info(&quot;Login exitoso: {}&quot;, user.getEmail()));</span>
+                });
+    }
+
+    /**
+     * Obtiene la información del usuario autenticado.
+     */
+    public Mono&lt;UserDTO&gt; getCurrentUser(String userId) {
+<span class="nc" id="L92">        return userRepository.findById(userId)</span>
+<span class="nc" id="L93">                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))</span>
+<span class="nc" id="L94">                .map(userMapper::toDTO);</span>
+    }
+
+    /**
+     * Genera una respuesta de autenticación con tokens JWT.
+     */
+    private Mono&lt;AuthResponse&gt; generateAuthResponse(User user) {
+<span class="fc" id="L101">        String accessToken = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole());</span>
+<span class="fc" id="L102">        String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());</span>
+
+<span class="fc" id="L104">        return Mono.just(AuthResponse.builder()</span>
+<span class="fc" id="L105">                .accessToken(accessToken)</span>
+<span class="fc" id="L106">                .refreshToken(refreshToken)</span>
+<span class="fc" id="L107">                .tokenType(&quot;Bearer&quot;)</span>
+<span class="fc" id="L108">                .expiresIn(86400) // 24 horas en segundos</span>
+<span class="fc" id="L109">                .user(userMapper.toDTO(user))</span>
+<span class="fc" id="L110">                .build());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

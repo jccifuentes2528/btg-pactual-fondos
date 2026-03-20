@@ -1,0 +1,22 @@
+spring:
+  data:
+    mongodb:
+     uri: mongodb://admin:admin123@127.0.0.1:27017/btg-pactual?authSource=admin
+
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.btg.pactual: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.data.mongodb: DEBUG
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:esta-es-una-clave-secreta-muy-larga-y-segura-de-mas-de-64-caracteres-1234567890}
+    expiration: 86400000
+  security:
+    cors:
+      allowed-origins: http://localhost:3000,http://localhost:8080,http://127.0.0.1:3000
